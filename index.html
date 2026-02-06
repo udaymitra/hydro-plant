@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hydroelectric Power Plant - Science Project</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: linear-gradient(180deg, #b3e5fc 0%, #e1f5fe 40%, #fff8e1 100%);
+    font-family: 'Segoe UI', 'Comic Sans MS', Arial, sans-serif;
+    min-height: 100vh;
+    color: #333;
+  }
+
+  header {
+    text-align: center;
+    padding: 12px 10px 6px;
+  }
+  header h1 {
+    font-size: 1.6em;
+    color: #01579b;
+    text-shadow: 1px 1px 3px rgba(0,0,0,0.1);
+  }
+  header p {
+    font-size: 0.85em;
+    color: #0277bd;
+    margin-top: 2px;
+  }
+
+  /* Controls bar */
+  #controls {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding: 10px 20px;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+  .ctrl-card {
+    background: white;
+    border-radius: 12px;
+    padding: 10px 18px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 170px;
+  }
+  .ctrl-card label {
+    font-weight: 700;
+    font-size: 0.85em;
+    color: #0277bd;
+    margin-bottom: 6px;
+  }
+  .ctrl-card input[type="range"] {
+    width: 140px;
+    accent-color: #0288d1;
+    cursor: pointer;
+  }
+  .ctrl-card .val {
+    font-size: 1.2em;
+    font-weight: 800;
+    color: #01579b;
+    margin-top: 2px;
+  }
+  .btn-group { display: flex; gap: 8px; align-items: center; }
+  button {
+    padding: 8px 20px;
+    font-size: 0.95em;
+    font-weight: 700;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  button:hover { transform: scale(1.04); }
+  #pourBtn {
+    background: linear-gradient(135deg, #0288d1, #01579b);
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(2,136,209,0.3);
+    min-width: 130px;
+  }
+  #pourBtn.active {
+    background: linear-gradient(135deg, #e53935, #b71c1c);
+    box-shadow: 0 3px 10px rgba(229,57,53,0.3);
+  }
+  #recordBtn {
+    background: linear-gradient(135deg, #43a047, #2e7d32);
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(67,160,71,0.3);
+  }
+  #clearBtn, #copyBtn {
+    background: #eee;
+    color: #666;
+    font-size: 0.8em;
+    padding: 6px 14px;
+  }
+  #copyBtn { background: #e3f2fd; color: #0277bd; }
+
+  /* Readings */
+  #readings {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    padding: 6px 10px;
+    flex-wrap: wrap;
+  }
+  .meter {
+    background: #1a1a2e;
+    color: #4fc3f7;
+    padding: 6px 16px;
+    border-radius: 8px;
+    font-family: 'Courier New', monospace;
+    border: 1.5px solid #4fc3f7;
+    min-width: 110px;
+    text-align: center;
+  }
+  .meter .lbl { font-size: 0.6em; color: #81d4fa; letter-spacing: 1px; }
+  .meter .num { font-size: 1.2em; font-weight: 700; }
+
+  /* Main split layout */
+  #mainLayout {
+    display: flex;
+    gap: 14px;
+    padding: 6px 14px;
+    max-width: 1200px;
+    margin: 0 auto;
+    align-items: flex-start;
+  }
+  #leftPanel {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Canvas */
+  #scene {
+    display: block;
+    border-radius: 10px;
+    width: 100%;
+  }
+
+  /* Energy flow bar */
+  #energyFlow {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0;
+    padding: 4px 4px;
+    flex-wrap: wrap;
+  }
+  .eflow-box {
+    background: white;
+    border: 2px solid #b3e5fc;
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 0.68em;
+    font-weight: 600;
+    color: #01579b;
+    text-align: center;
+    line-height: 1.3;
+  }
+  .eflow-arrow {
+    font-size: 1.2em;
+    color: #0288d1;
+    padding: 0 3px;
+    font-weight: 700;
+  }
+
+  /* Right panel - data table */
+  #dataSection {
+    width: 310px;
+    flex-shrink: 0;
+    padding: 0;
+  }
+  #dataSection h3 {
+    color: #01579b;
+    font-size: 1em;
+    margin-bottom: 6px;
+    text-align: center;
+  }
+  #tableWrap {
+    max-height: 420px;
+    overflow-y: auto;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    font-size: 0.82em;
+  }
+  thead th {
+    background: #0288d1;
+    color: white;
+    padding: 7px 4px;
+    font-weight: 700;
+    font-size: 0.82em;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  tbody td {
+    padding: 6px 4px;
+    text-align: center;
+    border-bottom: 1px solid #e0e0e0;
+  }
+  tbody tr:nth-child(even) { background: #f5f5f5; }
+  tbody tr:hover { background: #e3f2fd; }
+  .empty-msg {
+    text-align: center;
+    color: #999;
+    padding: 20px;
+    font-style: italic;
+    font-size: 0.85em;
+  }
+
+  /* Toast notification */
+  #toast {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.8);
+    background: #2e7d32;
+    color: white;
+    padding: 14px 28px;
+    border-radius: 12px;
+    font-size: 1.05em;
+    font-weight: 700;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.25);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s, transform 0.3s;
+    z-index: 100;
+    text-align: center;
+    line-height: 1.4;
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  #toast .toast-icon {
+    font-size: 1.6em;
+    display: block;
+    margin-bottom: 4px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Hydroelectric Power Plant</h1>
+  <p>How does falling water create electricity?</p>
+</header>
+
+<div id="controls">
+  <div class="ctrl-card">
+    <label>Water Height</label>
+    <input type="range" id="heightSlider" min="1" max="5" step="1" value="3">
+    <div class="val"><span id="heightVal">3</span> feet</div>
+  </div>
+  <div class="ctrl-card">
+    <label>Spoon Blades</label>
+    <input type="range" id="bladeSlider" min="3" max="8" step="1" value="4">
+    <div class="val"><span id="bladeVal">4</span> blades</div>
+  </div>
+  <div class="ctrl-card btn-group">
+    <button id="pourBtn" onclick="togglePour()">Pour Water</button>
+    <button id="recordBtn" onclick="recordData()">Record</button>
+    <button id="copyBtn" onclick="copyTable()">Copy</button>
+    <button id="clearBtn" onclick="clearTable()">Clear</button>
+  </div>
+</div>
+
+<div id="readings">
+  <div class="meter"><div class="lbl">VOLTAGE</div><div class="num" id="rVolt">0.00 V</div></div>
+  <div class="meter"><div class="lbl">RPM</div><div class="num" id="rRPM">0</div></div>
+  <div class="meter"><div class="lbl">POWER</div><div class="num" id="rPow">0.000 W</div></div>
+</div>
+
+<div id="mainLayout">
+  <div id="leftPanel">
+    <canvas id="scene"></canvas>
+    <div id="energyFlow">
+      <div class="eflow-box">Water<br><small>(Potential Energy)</small></div>
+      <div class="eflow-arrow">&rarr;</div>
+      <div class="eflow-box">Turbine<br><small>(Kinetic Energy)</small></div>
+      <div class="eflow-arrow">&rarr;</div>
+      <div class="eflow-box">Generator<br><small>(Electrical Energy)</small></div>
+      <div class="eflow-arrow">&rarr;</div>
+      <div class="eflow-box">LED<br><small>(Light Energy)</small></div>
+    </div>
+  </div>
+
+  <div id="dataSection">
+    <h3>Experiment Data</h3>
+    <div id="tableWrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Ht (ft)</th>
+            <th>Blades</th>
+            <th>Volts</th>
+            <th>RPM</th>
+            <th>Power</th>
+          </tr>
+        </thead>
+        <tbody id="dataBody">
+        </tbody>
+      </table>
+    </div>
+    <p class="empty-msg" id="emptyMsg">Click "Record" while water is flowing to save a trial!</p>
+  </div>
+</div>
+
+<div id="toast">
+  <span class="toast-icon">&#10003;</span>
+  <span id="toastMsg">Observation #1 recorded!</span>
+</div>
+
+<script>
+// ─── Canvas setup ───
+const canvas = document.getElementById('scene');
+const ctx = canvas.getContext('2d');
+function resize() {
+  const panel = document.getElementById('leftPanel');
+  const pw = panel ? panel.clientWidth : window.innerWidth - 340;
+  canvas.width = Math.min(pw - 4, 860);
+  canvas.height = Math.min(window.innerHeight * 0.5, 460);
+}
+resize();
+window.addEventListener('resize', () => { resize(); });
+
+// ─── State ───
+let pouring = false;
+let wheelAngle = 0;
+let wheelSpeed = 0;
+let targetSpeed = 0;
+let waterDrops = [];
+let splashes = [];
+let ledGlow = 0;
+let bucketLevel = 1; // 0-1
+let frameN = 0;
+let trialNum = 0;
+
+// ─── Controls ───
+let waterHeight = 3;
+let bladeCount = 4;
+
+document.getElementById('heightSlider').oninput = e => {
+  waterHeight = +e.target.value;
+  document.getElementById('heightVal').textContent = waterHeight;
+};
+document.getElementById('bladeSlider').oninput = e => {
+  bladeCount = +e.target.value;
+  document.getElementById('bladeVal').textContent = bladeCount;
+};
+
+function togglePour() {
+  pouring = !pouring;
+  const btn = document.getElementById('pourBtn');
+  btn.textContent = pouring ? 'Stop Water' : 'Pour Water';
+  btn.classList.toggle('active', pouring);
+  if (pouring) bucketLevel = 1;
+}
+
+// ─── Data table ───
+function getVoltage() {
+  const hf = waterHeight / 5;
+  // blade efficiency peaks ~6, diminishing after
+  const bf = 1 - 0.7 * Math.pow((bladeCount - 6) / 4, 2);
+  const sf = Math.min(1, wheelSpeed / 0.08);
+  return Math.max(0, hf * Math.max(0.3, bf) * sf * 4.8);
+}
+function getRPM() {
+  return Math.round(wheelSpeed * 60 / (Math.PI * 2) * 120);
+}
+function getPower() {
+  const v = getVoltage();
+  return v * v / 80;
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 1500);
+}
+
+function recordData() {
+  const v = getVoltage();
+  if (v < 0.01) return; // nothing to record
+  trialNum++;
+  const row = document.createElement('tr');
+  row.innerHTML = `
+    <td>${trialNum}</td>
+    <td>${waterHeight}</td>
+    <td>${bladeCount}</td>
+    <td>${v.toFixed(2)}</td>
+    <td>${getRPM()}</td>
+    <td>${getPower().toFixed(3)}</td>`;
+  document.getElementById('dataBody').appendChild(row);
+  document.getElementById('emptyMsg').style.display = 'none';
+  // flash effect on row
+  row.style.background = '#c8e6c9';
+  setTimeout(() => row.style.background = '', 600);
+  // scroll table to bottom
+  const wrap = document.getElementById('tableWrap');
+  wrap.scrollTop = wrap.scrollHeight;
+  // toast notification
+  showToast(`Observation #${trialNum} recorded!`);
+}
+
+function copyTable() {
+  const rows = document.querySelectorAll('#dataBody tr');
+  if (!rows.length) { showToast('No data to copy!'); return; }
+  const header = ['Trial', 'Height (ft)', 'Blades', 'Voltage (V)', 'RPM', 'Power (W)'];
+  const lines = [header.join('\t')];
+  rows.forEach(row => {
+    const cells = Array.from(row.cells).map(c => c.textContent.trim());
+    lines.push(cells.join('\t'));
+  });
+  navigator.clipboard.writeText(lines.join('\n')).then(() => {
+    showToast('Copied! Paste into Google Sheets');
+  });
+}
+
+function clearTable() {
+  document.getElementById('dataBody').innerHTML = '';
+  document.getElementById('emptyMsg').style.display = '';
+  trialNum = 0;
+}
+
+// ─── Layout helper ───
+function L() {
+  const w = canvas.width, h = canvas.height;
+  const groundY = h * 0.92;
+
+  // Basin spans from under the bucket to past the wheel
+  const basinLeft = w * 0.06;
+  const basinRight = w * 0.52;
+  const basinTop = groundY - 30;
+
+  // Wheel sits inside basin area
+  const wheelX = w * 0.32;
+  const wheelY = basinTop - 10;
+  const wheelR = Math.min(w * 0.11, h * 0.17);
+
+  // PVC pipe stand (right side of basin)
+  const pipeX = w * 0.48;
+  const standBaseY = groundY;
+  const maxStandH = h * 0.6;
+  const standH = maxStandH * (0.35 + waterHeight * 0.13);
+  const standTopY = standBaseY - standH;
+
+  // Bucket on top of stand
+  const bucketX = pipeX;
+  const bucketY = standTopY;
+
+  // Motor box - right of wheel
+  const motorX = w * 0.57;
+  const motorY = wheelY;
+
+  // LED
+  const ledX = w * 0.76;
+  const ledY = h * 0.35;
+
+  // Multimeter
+  const meterX = w * 0.76;
+  const meterY = wheelY + 5;
+
+  return {
+    w, h, groundY, basinLeft, basinRight, basinTop,
+    wheelX, wheelY, wheelR,
+    pipeX, standBaseY, standH, standTopY,
+    bucketX, bucketY,
+    motorX, motorY,
+    ledX, ledY, meterX, meterY
+  };
+}
+
+// ─── Drawing ───
+
+function drawSky(l) {
+  // Already handled by CSS, but add subtle clouds
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  const t = Date.now() / 8000;
+  for (let i = 0; i < 3; i++) {
+    const cx = ((t * 20 + i * 300) % (l.w + 100)) - 50;
+    const cy = 25 + i * 30;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 40, 14, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 25, cy - 5, 30, 12, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx - 20, cy + 2, 25, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawGround(l) {
+  // Green ground
+  ctx.fillStyle = '#81c784';
+  ctx.beginPath();
+  ctx.roundRect(0, l.groundY, l.w, l.h - l.groundY, [0, 0, 0, 0]);
+  ctx.fill();
+  ctx.fillStyle = '#66bb6a';
+  ctx.fillRect(0, l.groundY, l.w, 3);
+}
+
+function drawBasin(l) {
+  const { basinLeft, basinRight, basinTop, groundY } = l;
+  const bh = groundY - basinTop;
+  // Basin body - red tub
+  ctx.fillStyle = '#e53935';
+  ctx.strokeStyle = '#c62828';
+  ctx.lineWidth = 3;
+  // Trapezoid shape
+  ctx.beginPath();
+  ctx.moveTo(basinLeft + 8, basinTop);
+  ctx.lineTo(basinRight - 8, basinTop);
+  ctx.lineTo(basinRight + 5, groundY);
+  ctx.lineTo(basinLeft - 5, groundY);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // Inner rim
+  ctx.fillStyle = '#ef5350';
+  ctx.beginPath();
+  ctx.moveTo(basinLeft + 10, basinTop);
+  ctx.lineTo(basinRight - 10, basinTop);
+  ctx.lineTo(basinRight - 10, basinTop + 5);
+  ctx.lineTo(basinLeft + 10, basinTop + 5);
+  ctx.closePath();
+  ctx.fill();
+
+  // Water level in basin (rises when wheel is spinning)
+  if (wheelSpeed > 0.003) {
+    const waterH = bh * 0.35 * Math.min(1, wheelSpeed / 0.04);
+    const waterY = groundY - waterH;
+    ctx.fillStyle = 'rgba(33,150,243,0.35)';
+    ctx.beginPath();
+    ctx.moveTo(basinLeft, groundY);
+    ctx.lineTo(basinLeft + 3, waterY);
+    const time = Date.now() / 250;
+    for (let x = 0; x <= basinRight - basinLeft; x += 4) {
+      ctx.lineTo(basinLeft + x, waterY + Math.sin(time + x * 0.08) * 2);
+    }
+    ctx.lineTo(basinRight, groundY);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function drawPipeStand(l) {
+  const { pipeX, standBaseY, standH, standTopY, groundY } = l;
+  // PVC pipe - vertical
+  const pw = 18;
+  const grad = ctx.createLinearGradient(pipeX - pw/2, 0, pipeX + pw/2, 0);
+  grad.addColorStop(0, '#b0bec5');
+  grad.addColorStop(0.3, '#eceff1');
+  grad.addColorStop(0.7, '#eceff1');
+  grad.addColorStop(1, '#90a4ae');
+  ctx.fillStyle = grad;
+  ctx.fillRect(pipeX - pw/2, standTopY, pw, standH);
+  // Pipe cap on top
+  ctx.fillStyle = '#90a4ae';
+  ctx.fillRect(pipeX - pw/2 - 3, standTopY - 4, pw + 6, 6);
+  // Base support
+  ctx.fillStyle = '#78909c';
+  ctx.fillRect(pipeX - 20, groundY - 6, 40, 6);
+}
+
+function drawBucket(l) {
+  const { bucketX, bucketY } = l;
+  const bw = 46, bh = 44;
+  const bx = bucketX - bw/2;
+  const by = bucketY - bh - 4;
+
+  // Bucket body - orange
+  const grad = ctx.createLinearGradient(bx, by, bx + bw, by);
+  grad.addColorStop(0, '#f57c00');
+  grad.addColorStop(0.5, '#ffb74d');
+  grad.addColorStop(1, '#f57c00');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(bx + 4, by);
+  ctx.lineTo(bx + bw - 4, by);
+  ctx.lineTo(bx + bw + 2, by + bh);
+  ctx.lineTo(bx - 2, by + bh);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#e65100';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Handle
+  ctx.strokeStyle = '#bf360c';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(bucketX, by - 6, 16, Math.PI, 0);
+  ctx.stroke();
+
+  // Water inside
+  if (bucketLevel > 0.05) {
+    const wH = bh * bucketLevel * 0.75;
+    const wY = by + bh - wH;
+    ctx.fillStyle = 'rgba(33,150,243,0.6)';
+    ctx.beginPath();
+    const time = Date.now() / 300;
+    ctx.moveTo(bx, by + bh);
+    ctx.lineTo(bx, wY);
+    for (let px = 0; px <= bw; px += 3) {
+      ctx.lineTo(bx + px, wY + Math.sin(time + px * 0.2) * 1.5);
+    }
+    ctx.lineTo(bx + bw, by + bh);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Pour spout (left side - water goes toward wheel)
+  return { pourX: bx - 2, pourY: by + 6 };
+}
+
+function drawHeightArrow(l) {
+  const { pipeX, standTopY, wheelY } = l;
+  const ax = pipeX + 28;
+  const topY = standTopY - 44; // bucket top approx
+  const botY = wheelY;
+
+  ctx.strokeStyle = '#e65100';
+  ctx.fillStyle = '#e65100';
+  ctx.lineWidth = 2;
+
+  // Dashed reference lines
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(pipeX + 10, topY);
+  ctx.lineTo(ax + 5, topY);
+  ctx.moveTo(pipeX - 40, botY);
+  ctx.lineTo(ax + 5, botY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Arrow shaft
+  ctx.beginPath();
+  ctx.moveTo(ax, topY + 8);
+  ctx.lineTo(ax, botY - 8);
+  ctx.stroke();
+
+  // Top arrowhead
+  ctx.beginPath();
+  ctx.moveTo(ax, topY + 2);
+  ctx.lineTo(ax - 4, topY + 10);
+  ctx.lineTo(ax + 4, topY + 10);
+  ctx.closePath();
+  ctx.fill();
+  // Bottom arrowhead
+  ctx.beginPath();
+  ctx.moveTo(ax, botY - 2);
+  ctx.lineTo(ax - 4, botY - 10);
+  ctx.lineTo(ax + 4, botY - 10);
+  ctx.closePath();
+  ctx.fill();
+
+  // Label
+  ctx.save();
+  ctx.translate(ax + 14, (topY + botY) / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.font = 'bold 11px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText(waterHeight + ' ft', 0, 0);
+  ctx.restore();
+}
+
+function drawWheel(l) {
+  const { wheelX: cx, wheelY: cy, wheelR: r } = l;
+
+  // Support bracket under wheel
+  ctx.fillStyle = '#78909c';
+  ctx.fillRect(cx - 6, cy + r - 5, 12, l.basinTop - cy - r + 10);
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(wheelAngle);
+
+  // Outer ring (faint)
+  ctx.beginPath();
+  ctx.arc(0, 0, r - 2, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(120,120,120,0.15)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Blades
+  for (let i = 0; i < bladeCount; i++) {
+    const a = (Math.PI * 2 / bladeCount) * i;
+    ctx.save();
+    ctx.rotate(a);
+
+    // Wooden stick spoke
+    ctx.fillStyle = '#d7ccc8';
+    ctx.strokeStyle = '#a1887f';
+    ctx.lineWidth = 1;
+    ctx.fillRect(-2, -r + 8, 4, r - 20);
+    ctx.strokeRect(-2, -r + 8, 4, r - 20);
+
+    // Spoon at tip
+    ctx.beginPath();
+    ctx.ellipse(0, -r + 8, 11, 8, 0, 0, Math.PI);
+    ctx.fillStyle = '#e0e0e0';
+    ctx.fill();
+    ctx.strokeStyle = '#bdbdbd';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // Spoon shine
+    ctx.beginPath();
+    ctx.ellipse(0, -r + 10, 6, 4, 0, 0, Math.PI);
+    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  // Cork center disc
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.22, 0, Math.PI * 2);
+  ctx.fillStyle = '#d7a86e';
+  ctx.fill();
+  ctx.strokeStyle = '#a0522d';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  // Cork texture dots
+  ctx.fillStyle = '#c49a6c';
+  for (let i = 0; i < 6; i++) {
+    const da = (Math.PI * 2 / 6) * i + 0.3;
+    ctx.beginPath();
+    ctx.arc(Math.cos(da) * r * 0.12, Math.sin(da) * r * 0.12, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Center axle
+  ctx.beginPath();
+  ctx.arc(0, 0, 4, 0, Math.PI * 2);
+  ctx.fillStyle = '#616161';
+  ctx.fill();
+
+  ctx.restore();
+
+  // Label
+  ctx.fillStyle = '#5d4037';
+  ctx.font = '10px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('Turbine', cx, cy + r + 16);
+}
+
+function drawShaft(l) {
+  const { wheelX, wheelY, motorX, motorY } = l;
+  // Horizontal shaft
+  ctx.strokeStyle = '#9e9e9e';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(wheelX + l.wheelR * 0.22, wheelY);
+  ctx.lineTo(motorX - 22, motorY);
+  ctx.stroke();
+  // Highlight
+  ctx.strokeStyle = '#bdbdbd';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(wheelX + l.wheelR * 0.22, wheelY - 2);
+  ctx.lineTo(motorX - 22, motorY - 2);
+  ctx.stroke();
+}
+
+function drawMotor(l) {
+  const { motorX: cx, motorY: cy } = l;
+  const mw = 44, mh = 54;
+
+  // Motor box
+  ctx.fillStyle = '#eceff1';
+  ctx.strokeStyle = '#90a4ae';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(cx - mw/2, cy - mh/2, mw, mh, 5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Motor icon (circle with lightning bolt)
+  ctx.beginPath();
+  ctx.arc(cx, cy + 2, 14, 0, Math.PI * 2);
+  ctx.fillStyle = '#546e7a';
+  ctx.fill();
+  // Spinning indicator
+  ctx.save();
+  ctx.translate(cx, cy + 2);
+  ctx.rotate(wheelAngle * 3);
+  ctx.strokeStyle = '#ffeb3b';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 3; i++) {
+    const a = (Math.PI * 2 / 3) * i;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(a) * 10, Math.sin(a) * 10);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Terminal posts (+ and -)
+  ctx.fillStyle = '#f44336';
+  ctx.beginPath();
+  ctx.arc(cx + 10, cy - mh/2 - 3, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#333';
+  ctx.beginPath();
+  ctx.arc(cx - 10, cy - mh/2 - 3, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Label
+  ctx.fillStyle = '#37474f';
+  ctx.font = 'bold 9px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('Motor', cx, cy - 15);
+  ctx.font = '8px Arial';
+  ctx.fillText('(Generator)', cx, cy - 7);
+
+  // Base
+  ctx.fillStyle = '#78909c';
+  ctx.fillRect(cx - mw/2 - 2, cy + mh/2, mw + 4, 5);
+  ctx.fillRect(cx - 15, cy + mh/2 + 5, 30, l.groundY - cy - mh/2 - 5);
+}
+
+function drawWires(l) {
+  const { motorX, motorY, ledX, ledY, meterX, meterY } = l;
+  const mh = 54;
+  const topR = motorY - mh/2 - 3; // terminal Y
+
+  // Red wire (+) from motor to LED
+  ctx.strokeStyle = '#f44336';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(motorX + 10, topR);
+  ctx.lineTo(motorX + 10, topR - 20);
+  ctx.lineTo(ledX - 5, topR - 20);
+  ctx.lineTo(ledX - 5, ledY + 18);
+  ctx.stroke();
+
+  // Blue wire (-) return
+  ctx.strokeStyle = '#1976d2';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(motorX - 10, topR);
+  ctx.lineTo(motorX - 10, topR - 30);
+  ctx.lineTo(ledX + 12, topR - 30);
+  ctx.lineTo(ledX + 12, ledY + 18);
+  ctx.stroke();
+
+  // Small wire taps to meter
+  ctx.strokeStyle = '#ff9800';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(motorX + 25, topR - 20);
+  ctx.lineTo(meterX - 25, meterY - 15);
+  ctx.stroke();
+  ctx.strokeStyle = '#1976d2';
+  ctx.beginPath();
+  ctx.moveTo(motorX + 25, topR - 30);
+  ctx.lineTo(meterX + 25, meterY - 15);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function drawLED(l) {
+  const { ledX: cx, ledY: cy } = l;
+  const glow = Math.min(1, ledGlow);
+
+  // Glow aura
+  if (glow > 0.08) {
+    const gr = 20 + glow * 30;
+    const g = ctx.createRadialGradient(cx + 3, cy - 5, 4, cx + 3, cy - 5, gr);
+    g.addColorStop(0, `rgba(255,235,59,${glow * 0.7})`);
+    g.addColorStop(0.5, `rgba(255,235,59,${glow * 0.25})`);
+    g.addColorStop(1, 'rgba(255,235,59,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx + 3, cy - 5, gr, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rays
+    ctx.strokeStyle = `rgba(255,235,59,${glow * 0.4})`;
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 8; i++) {
+      const a = (Math.PI * 2 / 8) * i + Date.now() / 2000;
+      ctx.beginPath();
+      ctx.moveTo(cx + 3 + Math.cos(a) * 14, cy - 5 + Math.sin(a) * 14);
+      ctx.lineTo(cx + 3 + Math.cos(a) * (20 + glow * 10), cy - 5 + Math.sin(a) * (20 + glow * 10));
+      ctx.stroke();
+    }
+  }
+
+  // LED legs
+  ctx.strokeStyle = '#757575';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 2, cy + 18);
+  ctx.lineTo(cx - 2, cy + 8);
+  ctx.moveTo(cx + 8, cy + 18);
+  ctx.lineTo(cx + 8, cy + 8);
+  ctx.stroke();
+
+  // LED dome
+  ctx.beginPath();
+  ctx.arc(cx + 3, cy - 2, 11, Math.PI, 0);
+  ctx.lineTo(cx + 14, cy + 8);
+  ctx.lineTo(cx - 8, cy + 8);
+  ctx.closePath();
+
+  if (glow > 0.08) {
+    const gc = ctx.createRadialGradient(cx + 3, cy, 3, cx + 3, cy, 11);
+    gc.addColorStop(0, `rgba(255,255,100,${0.6 + glow * 0.4})`);
+    gc.addColorStop(1, `rgba(255,200,0,${0.4 + glow * 0.5})`);
+    ctx.fillStyle = gc;
+  } else {
+    ctx.fillStyle = 'rgba(180,60,60,0.4)';
+  }
+  ctx.fill();
+  ctx.strokeStyle = '#888';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // LED flat bottom
+  ctx.fillStyle = '#aaa';
+  ctx.fillRect(cx - 8, cy + 6, 22, 3);
+
+  // Label
+  ctx.fillStyle = '#333';
+  ctx.font = 'bold 11px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('LED', cx + 3, cy - 18);
+}
+
+function drawMultimeter(l) {
+  const { meterX: cx, meterY: cy } = l;
+  const mw = 52, mh = 38;
+
+  ctx.fillStyle = '#212121';
+  ctx.strokeStyle = '#424242';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(cx - mw/2, cy - mh/2, mw, mh, 4);
+  ctx.fill();
+  ctx.stroke();
+
+  // Screen
+  ctx.fillStyle = '#1b5e20';
+  ctx.fillRect(cx - mw/2 + 4, cy - mh/2 + 4, mw - 8, mh - 14);
+
+  // Reading
+  const v = getVoltage();
+  ctx.fillStyle = '#76ff03';
+  ctx.font = 'bold 13px Courier New';
+  ctx.textAlign = 'center';
+  ctx.fillText(v.toFixed(2) + 'V', cx, cy - 3);
+
+  // Label
+  ctx.fillStyle = '#666';
+  ctx.font = '7px Arial';
+  ctx.fillText('VOLTMETER', cx, cy + mh/2 - 4);
+
+  // Probe tips
+  ctx.fillStyle = '#f44336';
+  ctx.beginPath(); ctx.arc(cx - mw/2 + 6, cy - mh/2, 2.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#333';
+  ctx.beginPath(); ctx.arc(cx + mw/2 - 6, cy - mh/2, 2.5, 0, Math.PI * 2); ctx.fill();
+}
+
+// ─── Water particles ───
+
+function spawnDrop(l) {
+  const { bucketX, bucketY } = l;
+  const bh = 44;
+  const pourX = bucketX - 23 - 2;
+  const pourY = bucketY - bh + 6;
+  waterDrops.push({
+    x: pourX + (Math.random() - 0.5) * 4,
+    y: pourY,
+    vx: -1.2 - Math.random() * 0.5, // toward wheel (left)
+    vy: 1.5 + Math.random() * 0.8,
+    r: 2 + Math.random() * 2.5,
+    alpha: 0.75
+  });
+}
+
+function drawWater(l) {
+  const { wheelX, wheelY, wheelR } = l;
+
+  // Stream from bucket to wheel area (continuous pour visual)
+  if (pouring && bucketLevel > 0.05) {
+    const { bucketX, bucketY } = l;
+    const bh = 44;
+    const sx = bucketX - 25;
+    const sy = bucketY - bh + 8;
+    // Curved stream
+    ctx.strokeStyle = 'rgba(33,150,243,0.35)';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(sx - 15, (sy + wheelY - wheelR) / 2, wheelX + 5, wheelY - wheelR + 5);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(33,150,243,0.2)';
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(sx - 10, (sy + wheelY - wheelR) / 2, wheelX + 5, wheelY - wheelR + 5);
+    ctx.stroke();
+  }
+
+  // Update drops
+  for (let i = waterDrops.length - 1; i >= 0; i--) {
+    const d = waterDrops[i];
+    d.vy += 0.3;
+    d.x += d.vx;
+    d.y += d.vy;
+
+    // Hit wheel?
+    const dx = d.x - wheelX;
+    const dy = d.y - wheelY;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist < wheelR + 3 && d.y > wheelY - wheelR) {
+      // Splash
+      for (let j = 0; j < 3; j++) {
+        splashes.push({
+          x: d.x, y: d.y,
+          vx: (Math.random() - 0.5) * 5,
+          vy: -Math.random() * 3.5 - 1,
+          life: 18 + Math.random() * 12,
+          r: 1 + Math.random() * 2
+        });
+      }
+      waterDrops.splice(i, 1);
+      continue;
+    }
+    if (d.y > canvas.height || d.x < 0) { waterDrops.splice(i, 1); continue; }
+
+    ctx.beginPath();
+    ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(33,150,243,${d.alpha})`;
+    ctx.fill();
+  }
+
+  // Splash particles
+  for (let i = splashes.length - 1; i >= 0; i--) {
+    const s = splashes[i];
+    s.x += s.vx;
+    s.y += s.vy;
+    s.vy += 0.2;
+    s.life--;
+    if (s.life <= 0) { splashes.splice(i, 1); continue; }
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(100,200,255,${s.life / 25})`;
+    ctx.fill();
+  }
+
+  // Drain stream from bottom of wheel into basin
+  if (wheelSpeed > 0.005) {
+    const drainX = wheelX;
+    const drainY = wheelY + wheelR + 2;
+    ctx.fillStyle = `rgba(33,150,243,${Math.min(0.25, wheelSpeed * 3)})`;
+    ctx.beginPath();
+    ctx.moveTo(drainX - 5, drainY);
+    ctx.lineTo(drainX + 5, drainY);
+    ctx.lineTo(drainX + 10, l.basinTop + 15);
+    ctx.lineTo(drainX - 10, l.basinTop + 15);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function drawComponentLabels(l) {
+  ctx.font = '9px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#666';
+  ctx.fillText('Water Bucket', l.bucketX, l.bucketY - 54);
+  ctx.fillText('PVC Pipe', l.pipeX + 28, l.standTopY + l.standH * 0.5);
+}
+
+// ─── Main loop ───
+
+function update() {
+  const l = L();
+
+  // Physics
+  if (pouring && bucketLevel > 0.05) {
+    bucketLevel -= 0.0006;
+    // Blade efficiency: peaks near 6
+    const bladeEff = 1 - 0.65 * Math.pow((bladeCount - 6) / 4, 2);
+    targetSpeed = 0.018 * waterHeight * Math.max(0.35, bladeEff);
+
+    if (frameN % 2 === 0) spawnDrop(l);
+    if (waterHeight >= 3 && frameN % 3 === 0) spawnDrop(l);
+  } else {
+    targetSpeed = 0;
+    if (bucketLevel <= 0.05 && pouring) {
+      bucketLevel = 1; // auto refill
+    }
+  }
+
+  // Smooth wheel speed
+  wheelSpeed += (targetSpeed - wheelSpeed) * 0.018;
+  if (wheelSpeed < 0.0003) wheelSpeed = 0;
+  wheelAngle += wheelSpeed;
+
+  // LED glow follows speed
+  const maxSpd = 0.018 * 5 * 1;
+  const targetGlow = Math.min(1, wheelSpeed / (maxSpd * 0.45));
+  ledGlow += (targetGlow - ledGlow) * 0.04;
+}
+
+function draw() {
+  const l = L();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  drawSky(l);
+  drawGround(l);
+  drawBasin(l);
+  drawHeightArrow(l);
+  drawPipeStand(l);
+  drawShaft(l);
+  drawBucket(l);
+  drawWheel(l);
+  drawMotor(l);
+  drawWires(l);
+  drawLED(l);
+  drawMultimeter(l);
+  drawWater(l);
+  drawComponentLabels(l);
+}
+
+function updateReadings() {
+  document.getElementById('rVolt').textContent = getVoltage().toFixed(2) + ' V';
+  document.getElementById('rRPM').textContent = getRPM();
+  document.getElementById('rPow').textContent = getPower().toFixed(3) + ' W';
+}
+
+function loop() {
+  frameN++;
+  update();
+  draw();
+  updateReadings();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+</body>
+</html>
